@@ -1,0 +1,2 @@
+-- Legacy migration name retained only for migration-history compatibility.
+-- The schema is applied under 20261215130000_phase_7_2_learning_sessions.

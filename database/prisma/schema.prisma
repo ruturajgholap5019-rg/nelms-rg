@@ -1,0 +1,1434 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum InstitutionType {
+  UNIVERSITY
+  AUTONOMOUS_COLLEGE
+  AFFILIATED_COLLEGE
+  RECOGNISED_INSTITUTION
+  EXTERNAL_PROVIDER
+}
+
+enum InstitutionRelationshipType {
+  AFFILIATION
+  AUTONOMOUS_RECOGNITION
+  PROVIDER_RECOGNITION
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  LOCKED
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum PortalScope {
+  PLATFORM
+  UNIVERSITY
+  COLLEGE
+  EXTERNAL_PROVIDER
+  EVALUATOR
+  STUDENT
+}
+
+enum OutboxStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ReportExportType {
+  INSTITUTION_OVERVIEW
+  ABC_APAAR_DATA_PRESENCE
+}
+
+enum ReportExportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum StudentStatus {
+  APPLICANT
+  ACTIVE
+  COURSE_ENROLLED
+  ON_LEAVE
+  BACKLOG
+  YEAR_DOWN
+  TRANSFER_PENDING
+  TRANSFERRED
+  DISCONTINUED
+  WITHDRAWN
+  READMITTED
+  PROGRAMME_COMPLETED
+  ALUMNI
+}
+
+enum StudentIdentifierType {
+  UNIVERSITY_PRN
+  COLLEGE_STUDENT_ID
+  ROLL_NUMBER
+  EXAM_SEAT_NUMBER
+  APAAR_ID
+  ABC_ACCOUNT_REF
+  PREVIOUS_INSTITUTION_ID
+}
+
+enum VerificationStatus {
+  DRAFT
+  PENDING_STUDENT_REVIEW
+  PENDING_STAFF_VERIFICATION
+  RETURNED_FOR_CORRECTION
+  VERIFIED
+  REJECTED
+}
+
+enum BulkImportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  COMPLETED_WITH_ERRORS
+  FAILED
+}
+
+enum ApprovalStatus {
+  PENDING
+  IN_REVIEW
+  RETURNED_FOR_CORRECTION
+  APPROVED
+  REJECTED
+  SUSPENDED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum DeliveryMode {
+  IN_PERSON
+  ONLINE
+  HYBRID
+  EXPERIENTIAL
+}
+
+enum SessionStatus {
+  PLANNED
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+enum CourseEnrolmentStatus {
+  WAITLISTED
+  PENDING_APPROVAL
+  ENROLLED
+  DROPPED
+  COMPLETED
+}
+
+enum ActivityLifecycleStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  ACTIVE
+  REJECTED
+  SUSPENDED
+  ARCHIVED
+}
+
+enum AssessmentRubricStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum JournalEntryStatus {
+  DRAFT
+  SUBMITTED
+  RETURNED
+  ACCEPTED
+}
+
+enum EvidenceStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFIED
+  RETURNED
+  REJECTED
+}
+
+enum AssessmentSubmissionStatus {
+  DRAFT
+  SUBMITTED
+  MODERATION_REQUIRED
+  APPROVED
+  RETURNED
+  REJECTED
+}
+
+enum LifecycleTransitionStatus {
+  REQUESTED
+  APPROVED
+  RETURNED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum GrievanceStatus {
+  OPEN
+  IN_REVIEW
+  RETURNED
+  RESOLVED
+  REJECTED
+  CLOSED
+}
+
+enum DocumentType {
+  COURSE_COMPLETION
+  ACTIVITY_PARTICIPATION
+  SEMESTER_STATEMENT
+  YEAR_PROGRESS
+  CREDIT_SUMMARY
+  CREDIT_RECOGNITION
+  TRANSFER_STATEMENT
+  DEGREE_ELIGIBILITY
+  DEGREE_CERTIFICATE
+}
+
+enum IssuedDocumentStatus {
+  ISSUED
+  REISSUED
+  CANCELLED
+  REVOKED
+  EXPIRED
+}
+
+enum CreditLedgerStatus {
+  ACTIVITY_SUBMITTED
+  EVIDENCE_VERIFIED
+  COURSE_COMPLETED
+  CREDIT_ELIGIBLE
+  CREDIT_RECOMMENDED
+  CREDIT_APPROVED
+  CREDIT_RECOGNISED
+  CREDIT_APPLIED
+  ABC_CONFIRMED
+  REJECTED
+  REVERSED
+  EXPIRED
+  SURPLUS
+}
+
+enum CreditRecognitionStatus {
+  PENDING
+  IN_REVIEW
+  RETURNED
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  REVERSED
+}
+
+/// Core institutional registry
+model Institution {
+  id          String          @id @default(uuid())
+  code        String          @unique
+  slug        String          @unique
+  name        String
+  type        InstitutionType
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  memberships          UserMembership[]
+  roles                Role[]
+  parentRelationships  InstitutionRelationship[] @relation("ChildInstitution")
+  childRelationships   InstitutionRelationship[] @relation("ParentInstitution")
+  supportAccessGrants  SupportAccessGrant[]
+  studentEnrolments    StudentEnrolment[]
+  bulkImportJobs       BulkImportJob[]
+  academicYears        AcademicYear[]
+  programmes           Programme[]
+  courseCategories     CourseCategory[]
+  ownedCourses         CourseMaster[]
+  courseOfferings      CourseOffering[]
+  activityBankItems    ActivityBankItem[]
+  attendancePolicies   AttendancePolicy[]
+  assessmentRubrics    AssessmentRubric[]
+  evidenceSubmissions  EvidenceSubmission[]
+  creditRuleVersions   CreditRuleVersion[]
+  creditLedgerEntries  CreditLedgerEntry[]
+  creditRecognitionRequestsFrom CreditRecognitionRequest[] @relation("CreditRecognitionSource")
+  creditRecognitionRequestsTo   CreditRecognitionRequest[] @relation("CreditRecognitionHome")
+  studentLifecycleEvents       StudentLifecycleEvent[]
+  progressionRules            ProgressionRuleVersion[]
+  progressionDecisions        ProgressionDecision[]
+  transferRequestsCurrent     TransferRequest[] @relation("TransferCurrent")
+  transferRequestsReceiving   TransferRequest[] @relation("TransferReceiving")
+  grievances                  Grievance[]
+  documentTemplates           DocumentTemplate[]
+  issuedDocuments             IssuedDocument[]
+  reportExports               ReportExport[]
+
+  @@index([type, isActive])
+}
+
+/// Time-bounded governance/affiliation relationships between institutions
+model InstitutionRelationship {
+  id                  String                      @id @default(uuid())
+  parentInstitutionId String
+  childInstitutionId  String
+  relationshipType    InstitutionRelationshipType
+  effectiveFrom       DateTime
+  effectiveTo         DateTime?
+  isActive            Boolean                     @default(true)
+  createdAt           DateTime                    @default(now())
+  updatedAt           DateTime                    @updatedAt
+
+  parentInstitution Institution @relation("ParentInstitution", fields: [parentInstitutionId], references: [id])
+  childInstitution  Institution @relation("ChildInstitution", fields: [childInstitutionId], references: [id])
+
+  @@unique([parentInstitutionId, childInstitutionId, relationshipType])
+  @@index([parentInstitutionId, isActive])
+  @@index([childInstitutionId, isActive])
+}
+
+/// Platform user account (identity delegated to AuthProvider; authorization lives in NCLMS)
+model User {
+  id             String     @id @default(uuid())
+  authProviderId String     @unique
+  email          String     @unique
+  fullName       String
+  status         UserStatus @default(INVITED)
+  mfaEnabled     Boolean    @default(false)
+  lastLoginAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  memberships         UserMembership[]
+  supportAccessGrants SupportAccessGrant[]
+  studentProfile      Student?
+  requestedReportExports ReportExport[]
+
+  @@index([status])
+}
+
+/// System template or institution-scoped custom role
+model Role {
+  id            String      @id @default(uuid())
+  institutionId String?
+  code          String
+  name          String
+  portalScope   PortalScope
+  isSystem      Boolean     @default(false)
+  permissions   String[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  institution Institution?     @relation(fields: [institutionId], references: [id])
+  memberships UserMembership[]
+
+  @@unique([institutionId, code])
+  @@index([portalScope])
+}
+
+/// Scoped membership linking a User to an Institution and Role
+model UserMembership {
+  id            String           @id @default(uuid())
+  userId        String
+  institutionId String
+  roleId        String
+  status        MembershipStatus @default(ACTIVE)
+  scopeMetadata Json?
+  effectiveFrom DateTime         @default(now())
+  effectiveTo   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id])
+  institution Institution @relation(fields: [institutionId], references: [id])
+  role        Role        @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, institutionId, roleId])
+  @@index([userId, status])
+  @@index([institutionId, status])
+}
+
+/// Time-boxed, justified, audited exceptional support access (Product Plan §4.1)
+model SupportAccessGrant {
+  id            String   @id @default(uuid())
+  supportUserId String
+  institutionId String
+  reason        String
+  grantedBy     String
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime @default(now())
+
+  supportUser User        @relation(fields: [supportUserId], references: [id])
+  institution Institution @relation(fields: [institutionId], references: [id])
+
+  @@index([supportUserId, institutionId, expiresAt])
+}
+
+/// Transactional outbox for reliable background processing (ADR-002)
+model OutboxEvent {
+  id            String       @id @default(uuid())
+  eventType     String
+  aggregateType String
+  aggregateId   String
+  institutionId String?
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  maxAttempts   Int          @default(5)
+  lastError     String?
+  availableAt   DateTime     @default(now())
+  lockedAt      DateTime?
+  lockedBy      String?
+  processedAt   DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@index([status, availableAt])
+  @@index([institutionId])
+  @@index([status, lockedAt])
+}
+
+model ReportExport {
+  id              String            @id @default(uuid())
+  institutionId   String
+  requestedByUserId String
+  reportType      ReportExportType
+  status          ReportExportStatus @default(PENDING)
+  outputCsv       String?
+  lastError       String?
+  createdAt       DateTime           @default(now())
+  completedAt     DateTime?
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  requestedBy User        @relation(fields: [requestedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([institutionId, createdAt])
+  @@index([requestedByUserId, createdAt])
+}
+
+/// Append-only audit log for security and academic decisions
+model AuditLog {
+  id            String   @id @default(uuid())
+  actorUserId   String?
+  actorRole     String?
+  institutionId String?
+  action        String
+  entityType    String
+  entityId      String
+  previousValue Json?
+  newValue      Json?
+  reason        String?
+  requestId     String?
+  createdAt     DateTime @default(now())
+
+  @@index([institutionId, createdAt])
+  @@index([entityType, entityId])
+}
+
+/// Permanent platform-wide student identity (Product Plan §7.1)
+model Student {
+  id                  String        @id @default(uuid())
+  nclmsStudentId      String        @unique
+  userId              String?       @unique
+  fullName            String
+  dateOfBirth         DateTime?
+  email               String?
+  mobile              String?
+  emergencyContact    String?
+  status              StudentStatus @default(APPLICANT)
+  mergedIntoStudentId String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  identifiers StudentIdentifier[]
+  enrolments  StudentEnrolment[]
+  activityLogs StudentActivityLog[]
+  creditLedgerEntries CreditLedgerEntry[]
+  creditRecognitionRequests CreditRecognitionRequest[]
+  lifecycleEvents      StudentLifecycleEvent[]
+  grievancesSubmitted  Grievance[]
+  issuedDocuments      IssuedDocument[]
+  user        User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([email])
+  @@index([mobile])
+  @@index([status])
+}
+
+/// Typed external identifiers (PRN, Roll No, Seat No, optional APAAR/ABC)
+model StudentIdentifier {
+  id                   String                @id @default(uuid())
+  studentId            String
+  type                 StudentIdentifierType
+  value                String
+  issuingInstitutionId String?
+  verificationStatus   VerificationStatus    @default(PENDING_STAFF_VERIFICATION)
+  effectiveFrom        DateTime              @default(now())
+  effectiveTo          DateTime?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id])
+
+  @@unique([type, value, issuingInstitutionId])
+  @@index([studentId, type])
+}
+
+/// Institution-scoped academic enrolment & verification lifecycle
+model StudentEnrolment {
+  id                  String             @id @default(uuid())
+  studentId           String
+  institutionId       String
+  programmeId         String?
+  curriculumVersionId String?
+  admissionYear       Int
+  academicYear        String
+  yearOfStudy         Int                @default(1)
+  semester            Int                @default(1)
+  division            String?
+  rollNumber          String?
+  verificationStatus  VerificationStatus @default(PENDING_STUDENT_REVIEW)
+  verificationReason  String?
+  isCurrent           Boolean            @default(true)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  student           Student            @relation(fields: [studentId], references: [id])
+  institution       Institution        @relation(fields: [institutionId], references: [id])
+  curriculumVersion CurriculumVersion? @relation(fields: [curriculumVersionId], references: [id])
+  courseEnrolments  CourseEnrolment[]
+  activityLogs      StudentActivityLog[]
+  journalEntries    LearningJournalEntry[]
+  evidenceSubmissions EvidenceSubmission[]
+
+  @@index([institutionId, isCurrent, verificationStatus])
+  @@index([studentId, isCurrent])
+}
+
+/// Bulk student registration import tracking
+model BulkImportJob {
+  id              String           @id @default(uuid())
+  institutionId   String
+  uploadedBy      String
+  fileName        String
+  status          BulkImportStatus @default(PENDING)
+  totalRows       Int              @default(0)
+  createdCount    Int              @default(0)
+  duplicateCount  Int              @default(0)
+  errorCount      Int              @default(0)
+  rowErrors       Json?
+  createdAt       DateTime         @default(now())
+  completedAt     DateTime?
+
+  institution Institution @relation(fields: [institutionId], references: [id])
+
+  @@index([institutionId, createdAt])
+}
+
+/// Configurable academic year per institution
+model AcademicYear {
+  id            String   @id @default(uuid())
+  institutionId String
+  code          String
+  startDate     DateTime
+  endDate       DateTime
+  isCurrent     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  institution     Institution      @relation(fields: [institutionId], references: [id])
+  courseOfferings CourseOffering[]
+
+  @@unique([institutionId, code])
+  @@index([institutionId, isCurrent])
+}
+
+/// Academic programme (e.g. B.Sc. Computer Science)
+model Programme {
+  id            String   @id @default(uuid())
+  institutionId String
+  code          String
+  name          String
+  discipline    String?
+  durationYears Int
+  totalSemesters Int
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  institution        Institution         @relation(fields: [institutionId], references: [id])
+  curriculumVersions CurriculumVersion[]
+
+  @@unique([institutionId, code])
+  @@index([institutionId, isActive])
+}
+
+/// Versioned curriculum with effective dates and credit rules
+model CurriculumVersion {
+  id                  String    @id @default(uuid())
+  programmeId         String
+  versionCode         String
+  effectiveFrom       DateTime
+  effectiveTo         DateTime?
+  totalRequiredCredits Float
+  semesterMinCredits  Float?
+  semesterMaxCredits  Float?
+  isActive            Boolean   @default(true)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  programme            Programme                       @relation(fields: [programmeId], references: [id])
+  categoryRequirements CurriculumCategoryRequirement[]
+  studentEnrolments    StudentEnrolment[]
+
+  @@unique([programmeId, versionCode])
+  @@index([programmeId, isActive])
+}
+
+/// Configurable course/activity categories (credit-bearing vs participation-only)
+model CourseCategory {
+  id              String   @id @default(uuid())
+  institutionId   String
+  code            String
+  name            String
+  isCreditBearing Boolean  @default(true)
+  isActivityOnly  Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  institution          Institution                     @relation(fields: [institutionId], references: [id])
+  categoryRequirements CurriculumCategoryRequirement[]
+  courses              CourseMaster[]
+
+  @@unique([institutionId, code])
+}
+
+model CurriculumCategoryRequirement {
+  id                  String @id @default(uuid())
+  curriculumVersionId String
+  categoryId          String
+  minCredits          Float  @default(0)
+  maxCredits          Float?
+
+  curriculumVersion CurriculumVersion @relation(fields: [curriculumVersionId], references: [id])
+  category          CourseCategory    @relation(fields: [categoryId], references: [id])
+
+  @@unique([curriculumVersionId, categoryId])
+}
+
+/// Course Master identity (versions track credit/hour/outcome changes)
+model CourseMaster {
+  id                  String   @id @default(uuid())
+  owningInstitutionId String
+  categoryId          String
+  code                String
+  title               String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  owningInstitution Institution     @relation(fields: [owningInstitutionId], references: [id])
+  category          CourseCategory  @relation(fields: [categoryId], references: [id])
+  versions          CourseVersion[]
+
+  @@unique([owningInstitutionId, code])
+}
+
+/// Versioned course specification (proposed vs approved credits kept separate)
+model CourseVersion {
+  id                String         @id @default(uuid())
+  courseMasterId    String
+  versionNumber     Int
+  title             String
+  description       String?
+  proposedCredits   Float
+  approvedCredits   Float?
+  theoryHours       Float          @default(0)
+  practicalHours    Float          @default(0)
+  experientialHours Float          @default(0)
+  deliveryMode      DeliveryMode   @default(IN_PERSON)
+  approvalStatus    ApprovalStatus @default(PENDING)
+  approvalReason    String?
+  approvedBy        String?
+  approvedAt        DateTime?
+  effectiveFrom     DateTime       @default(now())
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  courseMaster     CourseMaster      @relation(fields: [courseMasterId], references: [id])
+  learningOutcomes LearningOutcome[]
+  offerings        CourseOffering[]
+  activityVersions ActivityBankVersion[]
+  assessmentRubrics AssessmentRubric[]
+
+  @@unique([courseMasterId, versionNumber])
+  @@index([approvalStatus])
+}
+
+model LearningOutcome {
+  id              String @id @default(uuid())
+  courseVersionId String
+  code            String
+  description     String
+
+  courseVersion     CourseVersion             @relation(fields: [courseVersionId], references: [id])
+  activityMappings  ActivityOutcomeMapping[]
+
+  @@unique([courseVersionId, code])
+}
+
+/// Stable, institution-owned identity for a versioned learning activity.
+model ActivityBankItem {
+  id            String   @id @default(uuid())
+  institutionId String
+  code          String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  institution Institution           @relation(fields: [institutionId], references: [id])
+  versions    ActivityBankVersion[]
+
+  @@unique([institutionId, code])
+  @@index([institutionId, createdAt])
+}
+
+/// Immutable after submission: edits to used or reviewed activities use a new version.
+model ActivityBankVersion {
+  id                             String                  @id @default(uuid())
+  activityBankItemId             String
+  versionNumber                  Int
+  courseVersionId                String?
+  title                          String
+  description                    String?
+  activityType                   String
+  deliveryFormat                 String?
+  minimumHours                   Decimal?                @db.Decimal(8, 2)
+  maximumHours                   Decimal?                @db.Decimal(8, 2)
+  completionCriteria             String?
+  participationMethod            String?
+  eligibleForLaterAcademicReview Boolean                 @default(false)
+  eligibilityPolicyReference    String?
+  approvalReference              String?
+  activeFrom                     DateTime?
+  activeTo                       DateTime?
+  status                         ActivityLifecycleStatus @default(DRAFT)
+  submittedAt                    DateTime?
+  approvedBy                     String?
+  approvedAt                     DateTime?
+  reviewReason                   String?
+  createdAt                      DateTime                @default(now())
+  updatedAt                      DateTime                @updatedAt
+
+  activityBankItem ActivityBankItem        @relation(fields: [activityBankItemId], references: [id], onDelete: Restrict)
+  courseVersion    CourseVersion?          @relation(fields: [courseVersionId], references: [id], onDelete: Restrict)
+  outcomeMappings  ActivityOutcomeMapping[]
+  learningSessions LearningSession[]
+  studentActivityLogs StudentActivityLog[]
+
+  @@unique([activityBankItemId, versionNumber])
+  @@index([activityBankItemId, status, versionNumber])
+  @@index([courseVersionId, status])
+}
+
+/// Links an activity version to an outcome in its selected course version.
+model ActivityOutcomeMapping {
+  id                    String   @id @default(uuid())
+  activityBankVersionId String
+  learningOutcomeId     String
+  createdAt             DateTime @default(now())
+
+  activityBankVersion ActivityBankVersion @relation(fields: [activityBankVersionId], references: [id], onDelete: Restrict)
+  learningOutcome     LearningOutcome     @relation(fields: [learningOutcomeId], references: [id], onDelete: Restrict)
+
+  @@unique([activityBankVersionId, learningOutcomeId])
+  @@index([learningOutcomeId])
+}
+
+/// Delivery instance of an approved CourseVersion
+model CourseOffering {
+  id                    String   @id @default(uuid())
+  courseVersionId       String
+  offeringInstitutionId String
+  academicYearId        String
+  semester              Int
+  capacity              Int
+  requiresApproval      Boolean  @default(false)
+  scheduleSlot          String?
+  isPublished           Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  courseVersion       CourseVersion     @relation(fields: [courseVersionId], references: [id])
+  offeringInstitution Institution       @relation(fields: [offeringInstitutionId], references: [id])
+  academicYear        AcademicYear      @relation(fields: [academicYearId], references: [id])
+  batches             Batch[]
+  courseEnrolments    CourseEnrolment[]
+
+  @@index([offeringInstitutionId, academicYearId, semester])
+}
+
+/// Delivery batch under a CourseOffering
+model Batch {
+  id               String   @id @default(uuid())
+  courseOfferingId String
+  code             String
+  capacity         Int
+  scheduleSlot     String?
+  trainerUserId    String?
+  evaluatorUserId  String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  courseOffering   CourseOffering    @relation(fields: [courseOfferingId], references: [id])
+  courseEnrolments CourseEnrolment[]
+  sessions         LearningSession[]
+
+  @@unique([courseOfferingId, code])
+}
+
+/// A scheduled delivery instance for a batch. Times are explicit UTC instants;
+/// legacy Batch.scheduleSlot remains descriptive and is not used for conflicts.
+model LearningSession {
+  id                    String        @id @default(uuid())
+  batchId               String
+  activityBankVersionId String?
+  title                 String
+  description           String?
+  startsAt              DateTime
+  endsAt                DateTime
+  status                SessionStatus @default(PLANNED)
+  room                  String?
+  meetingUrl            String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  batch               Batch               @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  activityBankVersion ActivityBankVersion? @relation(fields: [activityBankVersionId], references: [id], onDelete: Restrict)
+
+  attendanceChallenges AttendanceChallenge[]
+  attendanceRecords    AttendanceRecord[]
+  journalEntries       LearningJournalEntry[]
+
+  @@index([batchId, startsAt])
+  @@index([activityBankVersionId])
+  @@index([status, startsAt])
+}
+
+/// Student course selection, waitlist, and batch allocation
+model CourseEnrolment {
+  id                 String                @id @default(uuid())
+  studentEnrolmentId String
+  courseOfferingId   String
+  batchId            String?
+  status             CourseEnrolmentStatus @default(ENROLLED)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  studentEnrolment StudentEnrolment @relation(fields: [studentEnrolmentId], references: [id])
+  courseOffering   CourseOffering   @relation(fields: [courseOfferingId], references: [id])
+  batch            Batch?           @relation(fields: [batchId], references: [id])
+  attendanceRecords AttendanceRecord[]
+  activityLogs      StudentActivityLog[]
+  journalEntries    LearningJournalEntry[]
+  evidenceSubmissions EvidenceSubmission[]
+  assessmentSubmissions AssessmentSubmission[]
+
+  @@unique([studentEnrolmentId, courseOfferingId])
+  @@index([courseOfferingId, status])
+}
+
+/// Institution-configured attendance behavior. No policy means no verified minutes.
+model AttendancePolicy {
+  id                 String   @id @default(uuid())
+  institutionId      String
+  version            Int
+  reference          String
+  enabled            Boolean  @default(false)
+  verifiedMinutesPerAttendance Int @default(0)
+  effectiveFrom      DateTime
+  effectiveTo        DateTime?
+  createdAt          DateTime @default(now())
+  createdBy          String
+  institution        Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  @@unique([institutionId, version])
+  @@index([institutionId, enabled, effectiveFrom])
+}
+
+/// Store only token digests; plaintext QR secrets are returned once at issuance.
+model AttendanceChallenge {
+  id        String   @id @default(uuid())
+  sessionId String
+  tokenHash String   @unique
+  issuedAt  DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdBy String
+  session   LearningSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  @@index([sessionId, expiresAt, revokedAt])
+}
+
+/// One immutable check-in per course enrolment and session.
+model AttendanceRecord {
+  id               String   @id @default(uuid())
+  sessionId        String
+  courseEnrolmentId String
+  capturedAt       DateTime @default(now())
+  verifiedMinutes  Int      @default(0)
+  policyReference  String?
+  captureSource    String   @default("QR")
+  session          LearningSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  courseEnrolment  CourseEnrolment @relation(fields: [courseEnrolmentId], references: [id], onDelete: Restrict)
+  events           AttendanceEvent[]
+  @@unique([sessionId, courseEnrolmentId])
+  @@index([courseEnrolmentId, capturedAt])
+}
+
+/// Append-only check-in/correction history.
+model AttendanceEvent {
+  id                String   @id @default(uuid())
+  attendanceRecordId String
+  actorUserId       String?
+  eventType         String
+  reason            String?
+  previousValue     Json?
+  newValue          Json?
+  createdAt         DateTime @default(now())
+  attendanceRecord AttendanceRecord @relation(fields: [attendanceRecordId], references: [id], onDelete: Restrict)
+  @@index([attendanceRecordId, createdAt])
+}
+
+model StudentActivityLog {
+  id                    String   @id @default(uuid())
+  studentId             String
+  studentEnrolmentId    String
+  courseEnrolmentId     String?
+  activityBankVersionId String
+  claimedHours          Decimal  @db.Decimal(8, 2)
+  verifiedHours         Decimal? @db.Decimal(8, 2)
+  narrative             String
+  status                String   @default("SUBMITTED")
+  reviewerUserId        String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  student               Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  studentEnrolment      StudentEnrolment @relation(fields: [studentEnrolmentId], references: [id], onDelete: Restrict)
+  courseEnrolment       CourseEnrolment? @relation(fields: [courseEnrolmentId], references: [id], onDelete: Restrict)
+  activityBankVersion   ActivityBankVersion @relation(fields: [activityBankVersionId], references: [id], onDelete: Restrict)
+  reviewEvents          ActivityReviewEvent[]
+  @@index([studentId, createdAt])
+  @@index([status, reviewerUserId])
+}
+
+model ActivityReviewEvent {
+  id                  String   @id @default(uuid())
+  studentActivityLogId String
+  actorUserId         String
+  decision            String
+  reason              String
+  verifiedHours       Decimal? @db.Decimal(8, 2)
+  createdAt           DateTime @default(now())
+  activityLog         StudentActivityLog @relation(fields: [studentActivityLogId], references: [id], onDelete: Restrict)
+  @@index([studentActivityLogId, createdAt])
+}
+
+model AssessmentRubric {
+  id              String                  @id @default(uuid())
+  institutionId   String
+  courseVersionId String
+  code            String
+  title           String
+  description     String?
+  maximumMarks    Decimal                 @db.Decimal(8, 2)
+  passMarks       Decimal                 @db.Decimal(8, 2)
+  status          AssessmentRubricStatus  @default(DRAFT)
+  effectiveFrom   DateTime
+  effectiveTo     DateTime?
+  createdBy       String
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  courseVersion CourseVersion @relation(fields: [courseVersionId], references: [id], onDelete: Restrict)
+  criteria RubricCriterion[]
+  submissions AssessmentSubmission[]
+
+  @@unique([institutionId, courseVersionId, code])
+  @@index([institutionId, status, effectiveFrom])
+  @@index([courseVersionId, status])
+}
+
+model RubricCriterion {
+  id          String   @id @default(uuid())
+  rubricId    String
+  code        String
+  title       String
+  description String?
+  maximumMarks Decimal @db.Decimal(8, 2)
+  sortOrder   Int      @default(0)
+
+  rubric AssessmentRubric @relation(fields: [rubricId], references: [id], onDelete: Restrict)
+  scores CriterionScore[]
+
+  @@unique([rubricId, code])
+  @@index([rubricId, sortOrder])
+}
+
+model LearningJournalEntry {
+  id                 String              @id @default(uuid())
+  studentEnrolmentId String
+  courseEnrolmentId  String
+  learningSessionId  String?
+  title              String
+  content            String
+  status             JournalEntryStatus  @default(DRAFT)
+  submittedBy        String
+  submittedAt        DateTime?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  studentEnrolment StudentEnrolment @relation(fields: [studentEnrolmentId], references: [id], onDelete: Restrict)
+  courseEnrolment CourseEnrolment @relation(fields: [courseEnrolmentId], references: [id], onDelete: Restrict)
+  learningSession LearningSession? @relation(fields: [learningSessionId], references: [id], onDelete: Restrict)
+  evidence EvidenceSubmission[]
+
+  @@index([courseEnrolmentId, status, submittedAt])
+  @@index([studentEnrolmentId, createdAt])
+}
+
+model EvidenceSubmission {
+  id                 String        @id @default(uuid())
+  institutionId      String
+  studentEnrolmentId String
+  courseEnrolmentId  String
+  journalEntryId     String?
+  title              String
+  fileName           String
+  mimeType           String
+  sizeBytes          Int
+  sha256             String
+  storageKey         String
+  status             EvidenceStatus @default(SUBMITTED)
+  submittedBy        String
+  reviewedBy         String?
+  submittedAt        DateTime      @default(now())
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  studentEnrolment StudentEnrolment @relation(fields: [studentEnrolmentId], references: [id], onDelete: Restrict)
+  courseEnrolment CourseEnrolment @relation(fields: [courseEnrolmentId], references: [id], onDelete: Restrict)
+  journalEntry LearningJournalEntry? @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  reviewEvents EvidenceReviewEvent[]
+
+  @@unique([institutionId, sha256, courseEnrolmentId])
+  @@index([institutionId, status, submittedAt])
+  @@index([courseEnrolmentId, status])
+}
+
+model EvidenceReviewEvent {
+  id                  String        @id @default(uuid())
+  evidenceSubmissionId String
+  actorUserId         String
+  decision            String
+  reason              String
+  createdAt           DateTime      @default(now())
+
+  evidenceSubmission EvidenceSubmission @relation(fields: [evidenceSubmissionId], references: [id], onDelete: Restrict)
+
+  @@index([evidenceSubmissionId, createdAt])
+}
+
+model AssessmentSubmission {
+  id                 String                    @id @default(uuid())
+  courseEnrolmentId  String
+  rubricId           String
+  evaluatorUserId    String
+  totalScore         Decimal                   @db.Decimal(8, 2)
+  feedback           String?
+  status             AssessmentSubmissionStatus @default(DRAFT)
+  submittedAt        DateTime?
+  moderatedBy        String?
+  moderatedAt        DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+
+  courseEnrolment CourseEnrolment @relation(fields: [courseEnrolmentId], references: [id], onDelete: Restrict)
+  rubric AssessmentRubric @relation(fields: [rubricId], references: [id], onDelete: Restrict)
+  criterionScores CriterionScore[]
+  events AssessmentEvent[]
+
+  @@unique([courseEnrolmentId, rubricId])
+  @@index([rubricId, status, submittedAt])
+  @@index([evaluatorUserId, status])
+}
+
+model CriterionScore {
+  id                  String   @id @default(uuid())
+  assessmentSubmissionId String
+  criterionId         String
+  score               Decimal  @db.Decimal(8, 2)
+  feedback            String?
+
+  assessmentSubmission AssessmentSubmission @relation(fields: [assessmentSubmissionId], references: [id], onDelete: Restrict)
+  criterion RubricCriterion @relation(fields: [criterionId], references: [id], onDelete: Restrict)
+
+  @@unique([assessmentSubmissionId, criterionId])
+  @@index([criterionId])
+}
+
+model AssessmentEvent {
+  id                     String   @id @default(uuid())
+  assessmentSubmissionId String
+  actorUserId            String
+  action                 String
+  reason                 String?
+  previousValue          Json?
+  newValue               Json?
+  createdAt              DateTime @default(now())
+
+  assessmentSubmission AssessmentSubmission @relation(fields: [assessmentSubmissionId], references: [id], onDelete: Restrict)
+
+  @@index([assessmentSubmissionId, createdAt])
+}
+
+model CreditRuleVersion {
+  id                 String   @id @default(uuid())
+  institutionId      String
+  curriculumVersionId String?
+  categoryId         String?
+  versionNumber      Int
+  reference          String
+  semesterMinCredits Float?
+  semesterMaxCredits Float?
+  categoryMinCredits Float?
+  categoryMaxCredits Float?
+  externalCreditMax  Float?
+  effectiveFrom      DateTime
+  effectiveTo        DateTime?
+  enabled            Boolean  @default(true)
+  createdBy          String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, curriculumVersionId, categoryId, versionNumber])
+  @@index([institutionId, enabled, effectiveFrom])
+}
+
+model CreditLedgerEntry {
+  id                 String             @id @default(uuid())
+  studentId          String
+  institutionId      String
+  courseEnrolmentId  String?
+  courseVersionId    String?
+  recognitionRequestId String?
+  categoryId         String?
+  sourceReference    String
+  creditValue        Decimal            @db.Decimal(8, 2)
+  status             CreditLedgerStatus
+  isSurplus          Boolean            @default(false)
+  programmeRequirementKey String?
+  academicYear       String?
+  semester           Int?
+  effectiveAt        DateTime
+  supersedesEntryId  String?
+  reason             String?
+  actorUserId        String
+  auditReference     String?
+  createdAt          DateTime           @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, sourceReference, status])
+  @@index([studentId, status, effectiveAt])
+  @@index([institutionId, status, createdAt])
+  @@index([supersedesEntryId])
+}
+
+model CreditRecognitionRequest {
+  id                 String                  @id @default(uuid())
+  studentId          String
+  sourceInstitutionId String
+  homeInstitutionId  String
+  courseEnrolmentId  String?
+  courseVersionId    String?
+  proposedCredits    Decimal                 @db.Decimal(8, 2)
+  evidenceReference  String
+  status             CreditRecognitionStatus @default(PENDING)
+  reasonCode         String?
+  reason             String?
+  reviewedBy         String?
+  submittedBy        String
+  submittedAt        DateTime                @default(now())
+  decidedAt          DateTime?
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  sourceInstitution Institution @relation("CreditRecognitionSource", fields: [sourceInstitutionId], references: [id], onDelete: Restrict)
+  homeInstitution Institution @relation("CreditRecognitionHome", fields: [homeInstitutionId], references: [id], onDelete: Restrict)
+  decisions CreditRecognitionDecision[]
+
+  @@unique([studentId, sourceInstitutionId, courseVersionId, evidenceReference])
+  @@index([homeInstitutionId, status, submittedAt])
+  @@index([sourceInstitutionId, status])
+}
+
+model CreditRecognitionDecision {
+  id                    String                  @id @default(uuid())
+  recognitionRequestId  String
+  actorUserId           String
+  decision              CreditRecognitionStatus
+  reasonCode            String
+  reason                String
+  createdAt             DateTime                @default(now())
+
+  recognitionRequest CreditRecognitionRequest @relation(fields: [recognitionRequestId], references: [id], onDelete: Restrict)
+
+  @@index([recognitionRequestId, createdAt])
+}
+
+model ProgrammeCreditApplication {
+  id                  String   @id @default(uuid())
+  studentId           String
+  institutionId       String
+  curriculumVersionId String
+  ledgerEntryId       String
+  requirementKey      String
+  categoryId          String?
+  appliedCredits      Decimal  @db.Decimal(8, 2)
+  academicYear        String?
+  semester            Int?
+  actorUserId         String
+  reason              String
+  createdAt           DateTime @default(now())
+
+  @@unique([ledgerEntryId, curriculumVersionId, requirementKey])
+  @@index([studentId, institutionId, curriculumVersionId])
+}
+
+model StudentLifecycleEvent {
+  id                 String   @id @default(uuid())
+  studentId          String
+  institutionId      String
+  studentEnrolmentId String?
+  previousStatus     StudentStatus?
+  newStatus          StudentStatus
+  transition         LifecycleTransitionStatus @default(APPROVED)
+  reasonCode         String
+  reason             String
+  policyReference    String?
+  effectiveAt        DateTime
+  actorUserId        String
+  requestId          String?
+  createdAt          DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, institutionId, createdAt])
+  @@index([studentEnrolmentId, createdAt])
+}
+
+model ProgressionRuleVersion {
+  id                  String   @id @default(uuid())
+  institutionId       String
+  curriculumVersionId String?
+  versionNumber       Int
+  reference           String
+  minimumCredits      Float?
+  maximumCredits      Float?
+  permitsYearDown     Boolean @default(true)
+  permitsPromotion    Boolean @default(true)
+  requiresMandatoryClearance Boolean @default(true)
+  effectiveFrom       DateTime
+  effectiveTo         DateTime?
+  enabled             Boolean @default(true)
+  createdBy           String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@unique([institutionId, curriculumVersionId, versionNumber])
+  @@index([institutionId, enabled, effectiveFrom])
+}
+
+model ProgressionDecision {
+  id                  String   @id @default(uuid())
+  institutionId       String
+  studentId           String
+  studentEnrolmentId  String
+  ruleVersionId       String?
+  decision            LifecycleTransitionStatus
+  targetYearOfStudy   Int?
+  targetSemester      Int?
+  outstandingConditions Json?
+  reasonCode          String
+  reason              String
+  effectiveAt         DateTime
+  actorUserId         String
+  createdAt           DateTime @default(now())
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, institutionId, createdAt])
+  @@index([studentEnrolmentId, createdAt])
+}
+
+model TransferRequest {
+  id                 String   @id @default(uuid())
+  studentId          String
+  currentInstitutionId String
+  receivingInstitutionId String
+  targetProgrammeId  String?
+  status             LifecycleTransitionStatus @default(REQUESTED)
+  reason             String
+  effectiveAt        DateTime?
+  submittedBy        String
+  reviewedBy         String?
+  decidedAt          DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  currentInstitution Institution @relation("TransferCurrent", fields: [currentInstitutionId], references: [id], onDelete: Restrict)
+  receivingInstitution Institution @relation("TransferReceiving", fields: [receivingInstitutionId], references: [id], onDelete: Restrict)
+  decisions TransferDecision[]
+
+  @@index([studentId, status])
+  @@index([receivingInstitutionId, status])
+}
+
+model TransferDecision {
+  id                 String   @id @default(uuid())
+  transferRequestId  String
+  institutionId      String
+  actorUserId        String
+  decision           LifecycleTransitionStatus
+  reasonCode         String
+  reason             String
+  effectiveAt        DateTime?
+  createdAt          DateTime @default(now())
+
+  transferRequest TransferRequest @relation(fields: [transferRequestId], references: [id], onDelete: Restrict)
+
+  @@index([transferRequestId, createdAt])
+}
+
+model Grievance {
+  id                 String   @id @default(uuid())
+  institutionId      String
+  studentId          String
+  category           String
+  subject            String
+  description        String
+  status             GrievanceStatus @default(OPEN)
+  ownerUserId        String?
+  dueAt              DateTime?
+  decision           String?
+  resolvedAt         DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  events GrievanceEvent[]
+
+  @@index([institutionId, status, dueAt])
+  @@index([studentId, status])
+}
+
+model GrievanceEvent {
+  id          String   @id @default(uuid())
+  grievanceId String
+  actorUserId String
+  status      GrievanceStatus
+  reason      String
+  createdAt   DateTime @default(now())
+
+  grievance Grievance @relation(fields: [grievanceId], references: [id], onDelete: Restrict)
+
+  @@index([grievanceId, createdAt])
+}
+
+model DocumentTemplate {
+  id               String       @id @default(uuid())
+  institutionId    String
+  documentType     DocumentType
+  versionNumber    Int
+  title            String
+  templateReference String
+  isActive         Boolean      @default(true)
+  createdBy        String
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  issuedDocuments IssuedDocument[]
+
+  @@unique([institutionId, documentType, versionNumber])
+  @@index([institutionId, documentType, isActive])
+}
+
+model IssuedDocument {
+  id                 String              @id @default(uuid())
+  institutionId      String
+  templateId         String
+  studentId          String
+  documentType       DocumentType
+  serialNumber       String              @unique
+  verificationHash   String              @unique
+  snapshot           Json
+  status             IssuedDocumentStatus @default(ISSUED)
+  supersedesDocumentId String?
+  issuedBy           String
+  issuedAt           DateTime            @default(now())
+  revokedAt          DateTime?
+  revokedReason      String?
+  createdAt          DateTime            @default(now())
+
+  institution Institution @relation(fields: [institutionId], references: [id], onDelete: Restrict)
+  template DocumentTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  events DocumentEvent[]
+
+  @@index([institutionId, documentType, issuedAt])
+  @@index([studentId, documentType, status])
+  @@index([supersedesDocumentId])
+}
+
+model DocumentEvent {
+  id              String   @id @default(uuid())
+  documentId      String
+  actorUserId     String
+  action          String
+  reason          String?
+  previousStatus  IssuedDocumentStatus?
+  newStatus       IssuedDocumentStatus
+  createdAt       DateTime @default(now())
+
+  document IssuedDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+
+  @@index([documentId, createdAt])
+}

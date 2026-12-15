@@ -1,0 +1,16 @@
+{
+  "name": "@nclms/types",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "echo \"No unit tests in @nclms/types\""
+  },
+  "devDependencies": {
+    "@nclms/config": "workspace:*",
+    "typescript": "^5.7.3"
+  }
+}
