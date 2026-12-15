@@ -100,3 +100,10 @@ Files changed: `apps/api/scripts/test-database-integration.mjs`; `apps/api/src/a
 Verification: `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test` (**102 passed, 9 skipped**), `corepack pnpm build`, `corepack pnpm db:validate`, `corepack pnpm db:generate`, `corepack pnpm db:integration` (**3 suites / 9 tests passed**), fresh-database migration deploy/status (**10 migrations**), local PostgreSQL 18 backup/restore (archive inspected; migration/table counts matched), and `corepack pnpm api:health-smoke` (**200 requests, zero failures**) passed. The first parallel database integration attempt timed out under concurrent load; the standalone rerun passed. GitHub Actions was not run remotely. Production readiness and pilot acceptance are not claimed.
 
 Files changed: `.env.example`; `.github/workflows/ci.yml`; `apps/api/scripts/test-database-integration.mjs`; `apps/api/src/app.module.ts`; `apps/api/src/common/app-config.spec.ts`; `apps/api/src/common/app-config.ts`; `apps/api/src/common/security-headers.middleware.ts`; `apps/api/src/integration/authentication.integration.spec.ts`; `apps/api/src/main.ts`; `docs/phase-12-hardening-proposal.md`; `docs/runbooks/backup-restore.md`; `docs/runbooks/pilot-readiness.md`; `package.json`; `scripts/api-health-load-smoke.mjs`; `PROJECT_STATUS.md`; `ROADMAP.md`; `CHANGELOG.md`.
+
+
+## 2026-12-16 Web Refresh Update
+- Direct commits were made to `main` for an initial public landing-page rebuild and global accessibility defaults.
+- Changed files: `apps/web/src/app/page.tsx`, `apps/web/src/app/globals.css`, `CHANGELOG.md`.
+- Verification was not run in this session. The connected Vercel account currently exposes only the unrelated `project-management` project; creating/linking `nelms-rg` returned HTTP 403. No NCLMS deployment was triggered.
+- This does not complete the six portals, API journeys, live authentication, database hosting, or production readiness.
