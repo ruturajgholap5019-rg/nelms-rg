@@ -19,7 +19,7 @@ const data: Record<Portal, { title: string; description: string; institution: st
   },
   university: {
     title:'University Dashboard', description:'Demo oversight of affiliated colleges, programmes, credit policy and approvals.', institution:'Demo State University', code:'DSU', name:'Dr. Meera Kulkarni', role:'University Academic Officer',
-    metrics:[['Governed colleges','28'],['Active programmes','64'],['Course approvals','9'],['Recognition requests','14']] as unknown as [string,string,string,string],
+    metrics:[['Governed colleges','28'],['Active programmes','64'],['Course approvals','9'],['Recognition requests','14']],
     rows:[
       {college:'Modern College',type:'Autonomous',students:'860',programmes:'18',status:'Compliant'},
       {college:'New Arts College',type:'Affiliated',students:'1,240',programmes:'22',status:'Review due'},
@@ -29,7 +29,7 @@ const data: Record<Portal, { title: string; description: string; institution: st
   },
   college: {
     title:'College Operations', description:'Demo student registry, enrolment, learning delivery and credit administration.', institution:'Modern College of Arts, Science & Commerce', code:'MODERN', name:'Rohan Deshmukh', role:'College Administrator',
-    metrics:[['Active students','860'],['Course offerings','42'],['Pending assessments','36'],['Credits approved','2,418']] as unknown as [string,string,string,string],
+    metrics:[['Active students','860'],['Course offerings','42'],['Pending assessments','36'],['Credits approved','2,418']],
     rows:[
       {student:'Aarohi Patil',prn:'MC2026001',programme:'B.Sc. Computer Science',year:'FY',credits:'18',status:'Active'},
       {student:'Ishaan Joshi',prn:'MC2026002',programme:'B.Com.',year:'SY',credits:'24',status:'Active'},
@@ -39,7 +39,7 @@ const data: Record<Portal, { title: string; description: string; institution: st
   },
   student: {
     title:'Student Academic Overview', description:'Demo learning activity, attendance, assessment and credit history.', institution:'Modern College of Arts, Science & Commerce', code:'MODERN', name:'Aarohi Patil', role:'Student · B.Sc. Computer Science',
-    metrics:[['Credits eligible','24'],['Credits recognised','18'],['Attendance','92%'],['Pending activities','2']] as unknown as [string,string,string,string],
+    metrics:[['Credits eligible','24'],['Credits recognised','18'],['Attendance','92%'],['Pending activities','2']],
     rows:[
       {course:'Data Structures',activity:'Lab portfolio',date:'12 Dec 2026',hours:'8',status:'Verified'},
       {course:'Communication Skills',activity:'Presentation',date:'10 Dec 2026',hours:'4',status:'Under review'},
@@ -49,7 +49,7 @@ const data: Record<Portal, { title: string; description: string; institution: st
   },
   provider: {
     title:'Provider Operations', description:'Demo approved offerings, batches, delivery and recognition submissions.', institution:'DeepEntra Learning Foundation', code:'DEEPENTRA', name:'Nikhil Shah', role:'Provider Coordinator',
-    metrics:[['Approved courses','8'],['Active batches','6'],['Learners','184'],['Hours delivered','1,260']] as unknown as [string,string,string,string],
+    metrics:[['Approved courses','8'],['Active batches','6'],['Learners','184'],['Hours delivered','1,260']],
     rows:[
       {course:'Applied AI Foundations',batch:'AI-DEC-26-A',learners:'32',sessions:'8 / 10',status:'In progress'},
       {course:'Digital Productivity',batch:'DP-DEC-26-B',learners:'28',sessions:'6 / 8',status:'In progress'},
@@ -59,7 +59,7 @@ const data: Record<Portal, { title: string; description: string; institution: st
   },
   evaluator: {
     title:'Evaluation Workspace', description:'Demo assigned evidence queue, assessment rubrics and review decisions.', institution:'Assigned Evaluation Scope', code:'EVAL', name:'Prof. Ananya Rao', role:'Academic Evaluator',
-    metrics:[['Assigned batches','5'],['Evidence to review','18'],['Reviewed this week','42'],['Returned for correction','3']] as unknown as [string,string,string,string],
+    metrics:[['Assigned batches','5'],['Evidence to review','18'],['Reviewed this week','42'],['Returned for correction','3']],
     rows:[
       {student:'Aarohi Patil',activity:'Lab portfolio',batch:'AI-DEC-26-A',submitted:'12 Dec 2026',rubric:'Technical skills',status:'Pending review'},
       {student:'Ishaan Joshi',activity:'Business case study',batch:'DP-DEC-26-B',submitted:'11 Dec 2026',rubric:'Problem solving',status:'Pending review'},
@@ -91,12 +91,16 @@ export function DemoWorkspace({ portal, slug, section = [] }: { portal: Portal; 
   const base = portal === 'platform' ? '/platform' : portal === 'evaluator' ? '/evaluator' : `/${portal}/${slug ?? 'demo-college'}`;
   const active = section[0] ?? '';
   const config = data[portal];
-  const navGroups = portal === 'platform' ? getPlatformNav(active ? `${base}/${active}` : base)
+  const rawNavGroups = portal === 'platform' ? getPlatformNav(active ? `${base}/${active}` : base)
     : portal === 'evaluator' ? getEvaluatorNav(active)
     : portal === 'university' ? getUniversityNav(slug ?? 'demo-university', active)
     : portal === 'college' ? getCollegeNav(slug ?? 'demo-college', active)
     : portal === 'provider' ? getProviderNav(slug ?? 'demo-provider', active)
     : [{ heading:'Student', items:getStudentNav(slug ?? 'demo-college', active) }];
+  const navGroups = rawNavGroups.map(group => ({
+    ...group,
+    items: group.items.map(item => ({ ...item, href: item.href === base ? base : item.href.replace(base, base) })),
+  }));
   const title = active ? (navGroups.flatMap(g=>g.items).find(i=>i.href.endsWith('/'+active))?.label ?? humanize(active)) : config.title;
   const rows = sectionRows[active] ?? config.rows;
   const columns = rows.length ? Object.keys(rows[0]) : [];
