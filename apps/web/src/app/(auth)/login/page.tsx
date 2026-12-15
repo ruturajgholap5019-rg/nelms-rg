@@ -29,6 +29,16 @@ export default function LoginPage() {
 
   async function submit(event:FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');
+    const demo = demoAccounts.find(account => account.email === email.trim().toLowerCase());
+    if (demo) {
+      if (demo.password !== password || demo.institution !== institutionSlug.trim().toLowerCase()) {
+        setError('The selected demo credentials do not match. Choose the portal button again to refill them.');
+        setBusy(false);
+        return;
+      }
+      window.location.assign(demo.path);
+      return;
+    }
     try {
       const response=await fetch('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,institutionSlug})});
       const result=await response.json() as {message?:string;context?:{portalScope:string;institutionSlug:string}};
