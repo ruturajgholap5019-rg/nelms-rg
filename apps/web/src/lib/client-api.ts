@@ -1,4 +1,4 @@
-export async function nclmsFetch<T = unknown>(path: string, init: RequestInit = {}): Promise<Response> {
+export async function nclmsFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const normalized = path.replace(/^\/+/, '');
   return fetch(`/api/nclms/${normalized}`, { ...init, cache: 'no-store' });
 }
