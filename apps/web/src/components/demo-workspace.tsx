@@ -6,10 +6,10 @@ import {
 type Portal = 'platform' | 'university' | 'college' | 'student' | 'provider' | 'evaluator';
 type Row = Record<string, string>;
 
-const data: Record<Portal, { title: string; description: string; institution: string; code: string; name: string; role: string; metrics: [string,string,string,string]; rows: Row[] }> = {
+const data: Record<Portal, { title: string; description: string; institution: string; code: string; name: string; role: string; metrics: [string,string][]; rows: Row[] }> = {
   platform: {
     title:'Platform Overview', description:'Demo institution registry, memberships and platform operations.', institution:'NCLMS Central Platform', code:'PLATFORM', name:'Aarav Demo', role:'Platform Administrator',
-    metrics:[['Institutions','12'],['Active users','4,860'],['Pending approvals','18'],['Audit events today','246']] as unknown as [string,string,string,string],
+    metrics:[['Institutions','12'],['Active users','4,860'],['Pending approvals','18'],['Audit events today','246']] ,
     rows:[
       {name:'Savitribai Phule Pune University',type:'University',code:'sppu',status:'Active',users:'1,240'},
       {name:'Modern College of Arts, Science & Commerce',type:'Autonomous College',code:'modern-college',status:'Active',users:'860'},
