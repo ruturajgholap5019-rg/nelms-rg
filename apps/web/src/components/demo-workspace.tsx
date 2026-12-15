@@ -97,9 +97,10 @@ export function DemoWorkspace({ portal, slug, section = [] }: { portal: Portal; 
     : portal === 'college' ? getCollegeNav(slug ?? 'demo-college', active)
     : portal === 'provider' ? getProviderNav(slug ?? 'demo-provider', active)
     : [{ heading:'Student', items:getStudentNav(slug ?? 'demo-college', active) }];
+  const sourceBase = portal === 'platform' ? '/platform' : portal === 'evaluator' ? '/evaluator' : `/${portal}/${slug ?? ''}`;
   const navGroups = rawNavGroups.map(group => ({
     ...group,
-    items: group.items.map(item => ({ ...item, href: item.href === base ? base : item.href.replace(base, base) })),
+    items: group.items.map(item => ({ ...item, href: item.href === sourceBase ? base : `${base}${item.href.slice(sourceBase.length)}` })),
   }));
   const title = active ? (navGroups.flatMap(g=>g.items).find(i=>i.href.endsWith('/'+active))?.label ?? humanize(active)) : config.title;
   const rows = sectionRows[active] ?? config.rows;
