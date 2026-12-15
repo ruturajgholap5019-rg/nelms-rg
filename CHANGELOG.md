@@ -4,6 +4,13 @@ All notable changes to NCLMS will be documented in this file.
 
 ## [Unreleased]
 
+## NCLMS Web Experience Refresh — 2026-12-16
+- Replaced the basic portal-directory homepage with a responsive product landing page introducing the six role-based workspaces, core capabilities, and learning lifecycle.
+- Improved global keyboard focus visibility, reduced-motion handling, text selection, and smooth anchor navigation.
+- Files changed: `apps/web/src/app/page.tsx`, `apps/web/src/app/globals.css`.
+- Verification: Not run in this session. No local build/test runner or linked NCLMS Vercel project was available through the connected tools. The Vercel project creation attempt returned HTTP 403.
+- This is an initial UI refresh, not a claim that all portal modules or production integrations are complete.
+
 ### Portal Navigation Route Recovery
 - Added catch-all routes for each portal so sidebar destinations resolve instead of showing Next.js 404 pages.
 - Routed student activities/attendance, assessment, credit, and lifecycle destinations, evaluator evidence/grading, and provider attendance to existing panels.
