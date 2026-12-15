@@ -44,79 +44,47 @@ export function DataTable<TData>({
     getSortedRowModel: getSortedRowModel(),
   });
 
-  if (isLoading) {
-    return <TableSkeleton rows={5} columns={Math.max(columns.length, 3)} />;
-  }
-
+  if (isLoading) return <TableSkeleton rows={5} columns={Math.max(columns.length, 3)} />;
   if (error) {
-    return (
-      <StatePanel
-        variant="error"
-        title="Unable to load records"
-        description={error}
-        actionLabel={onRetry ? 'Retry' : undefined}
-        onAction={onRetry}
-      />
-    );
+    return <StatePanel variant="error" title="Unable to load records" description={error} actionLabel={onRetry ? 'Retry' : undefined} onAction={onRetry} />;
   }
-
-  if (data.length === 0) {
-    return <StatePanel variant="empty" title={emptyTitle} description={emptyDescription} />;
-  }
+  if (data.length === 0) return <StatePanel variant="empty" title={emptyTitle} description={emptyDescription} />;
 
   return (
-    <div className="overflow-x-auto rounded border border-border bg-surface">
-      <table className="w-full border-collapse text-left text-sm">
-        <thead className="border-b border-border bg-canvas text-xs font-medium uppercase tracking-wide text-muted">
-          {table.getHeaderGroups().map((headerGroup) => (
-            <tr key={headerGroup.id}>
-              {headerGroup.headers.map((header) => {
-                const canSort = header.column.getCanSort();
-                const sorted = header.column.getIsSorted();
-                return (
-                  <th key={header.id} className="whitespace-nowrap px-3.5 py-2.5 font-medium">
-                    {header.isPlaceholder ? null : canSort ? (
-                      <button
-                        type="button"
-                        onClick={header.column.getToggleSortingHandler()}
-                        className="inline-flex items-center gap-1 hover:text-ink focus-visible:outline-none focus-visible:underline"
-                      >
-                        {flexRender(header.column.columnDef.header, header.getContext())}
-                        {sorted === 'asc' ? (
-                          <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                        ) : sorted === 'desc' ? (
-                          <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                        ) : (
-                          <ArrowUpDown className="h-3 w-3 opacity-50" aria-hidden="true" />
-                        )}
-                      </button>
-                    ) : (
-                      flexRender(header.column.columnDef.header, header.getContext())
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          ))}
-        </thead>
-        <tbody className="divide-y divide-border tabular-nums">
-          {table.getRowModel().rows.map((row) => (
-            <tr
-              key={row.id}
-              onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-              className={
-                onRowClick ? 'cursor-pointer hover:bg-canvas/70' : 'hover:bg-canvas/50'
-              }
-            >
-              {row.getVisibleCells().map((cell) => (
-                <td key={cell.id} className="px-3.5 py-2.5 text-ink">
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="overflow-hidden rounded-2xl border border-[#E5EBF0] bg-white shadow-[0_2px_12px_rgba(20,43,61,0.035)]">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-[13px]">
+          <thead className="border-b border-[#E8EDF1] bg-[#F8FAFC] text-[10px] font-semibold uppercase tracking-[0.11em] text-slate-500">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => {
+                  const canSort = header.column.getCanSort();
+                  const sorted = header.column.getIsSorted();
+                  return (
+                    <th key={header.id} className="whitespace-nowrap px-5 py-4 font-semibold">
+                      {header.isPlaceholder ? null : canSort ? (
+                        <button type="button" onClick={header.column.getToggleSortingHandler()} className="inline-flex items-center gap-2 transition-colors hover:text-[#1D7775]">
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          {sorted === 'asc' ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : sorted === 'desc' ? <ArrowDown className="h-3 w-3" aria-hidden="true" /> : <ArrowUpDown className="h-3 w-3 opacity-40" aria-hidden="true" />}
+                        </button>
+                      ) : flexRender(header.column.columnDef.header, header.getContext())}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody className="divide-y divide-[#EDF1F4] tabular-nums">
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined} className={onRowClick ? 'cursor-pointer transition-colors hover:bg-[#F5FAF9]' : 'transition-colors hover:bg-[#FAFBFC]'}>
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className="px-5 py-4 text-[#344B5E]">{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
