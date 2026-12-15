@@ -103,16 +103,16 @@ const sectionRows: Record<string, Row[]> = {
 function humanize(value: string) { return value.split(/[-_]/).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join(' '); }
 
 export function DemoWorkspace({ portal, slug, section = [] }: { portal: Portal; slug?: string; section?: string[] }) {
-  const base = portal === 'platform' ? '/platform' : portal === 'evaluator' ? '/evaluator' : `/${portal}/${slug ?? 'demo-college'}`;
+  const base = `/demo/${portal}`;
   const active = section[0] ?? '';
   const config = data[portal];
-  const rawNavGroups = portal === 'platform' ? getPlatformNav(active ? `${base}/${active}` : base)
+  const sourceBase = portal === 'platform' ? '/platform' : portal === 'evaluator' ? '/evaluator' : `/${portal}/${slug ?? ''}`;
+  const rawNavGroups = portal === 'platform' ? getPlatformNav(active ? `${sourceBase}/${active}` : sourceBase)
     : portal === 'evaluator' ? getEvaluatorNav(active)
     : portal === 'university' ? getUniversityNav(slug ?? 'demo-university', active)
     : portal === 'college' ? getCollegeNav(slug ?? 'demo-college', active)
     : portal === 'provider' ? getProviderNav(slug ?? 'demo-provider', active)
     : [{ heading:'Student', items:getStudentNav(slug ?? 'demo-college', active) }];
-  const sourceBase = portal === 'platform' ? '/platform' : portal === 'evaluator' ? '/evaluator' : `/${portal}/${slug ?? ''}`;
   const navGroups = rawNavGroups.map(group => ({
     ...group,
     items: group.items.map(item => ({ ...item, href: item.href === sourceBase ? base : `${base}${item.href.slice(sourceBase.length)}` })),
