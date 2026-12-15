@@ -2,21 +2,23 @@
 
 export const NCLMS_TOKENS = {
   colors: {
-    primaryInk: '#172B3A',
-    deepNavy: '#203B52',
-    tealAccent: '#137C78',
+    primaryInk: '#18364D',
+    deepNavy: '#142B3D',
+    tealAccent: '#1D7775',
     blueAccent: '#356B91',
-    canvas: '#F4F6F8',
+    canvas: '#F5F7FA',
     surface: '#FFFFFF',
-    border: '#DCE3E8',
+    border: '#E5EBF0',
     mutedText: '#647484',
     success: '#287A55',
     warning: '#A66B17',
     danger: '#B54747',
   },
   layout: {
-    sidebarWidthPx: 240,
-    topbarHeightPx: 60,
+    sidebarWidthPx: 272,
+    collapsedSidebarWidthPx: 76,
+    topbarHeightPx: 76,
+    contentMaxWidthPx: 1440,
   },
 } as const;
 
